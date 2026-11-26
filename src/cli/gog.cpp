@@ -22,7 +22,9 @@
 
 #include <stddef.h>
 #include <cstring>
+#include <map>
 #include <sstream>
+#include <vector>
 #include <iomanip>
 #include <iostream>
 #include <signal.h>
@@ -86,6 +88,88 @@ std::string get_game_id(const setup::info & info) {
 	}
 	
 	return id;
+}
+
+std::vector<gog_identity> collect_identities(const setup::info & info) {
+	
+	/*
+	 * Every identity the installer knows about, grouped by registry key.
+	 * GOG installers carry their identity in SOFTWARE\GOG.com\... keys, but
+	 * the field naming differs across installer generations:
+	 *   - classic "Games\<numeric id>" keys store gameID/VER/BUILD/GAMENAME/
+	 *     SUPPORTLINK/LANGUAGE (upper case);
+	 *   - Galaxy-era keys store the real gen-2 snowflake under lower case
+	 *     buildId/ver;
+	 *   - the oldest GOGPACK installs use SOFTWARE\GOG.COM\GOG<NAME> with a
+	 *     legacy numeric BUILD and no game id at all.
+	 * get_game_id() only serves the first naming; this collects everything
+	 * so all generations' build ids become extractable in one pass.
+	 * Values are always utf8; field names are lower-cased for stable lookup,
+	 * {code:...} runtime-constants are preserved verbatim (caller decides).
+	 */
+	std::vector<gog_identity> result;
+	std::map<std::string, size_t> by_key;
+	
+	BOOST_FOREACH(const setup::registry_entry & entry, info.registry_entries) {
+		
+		// key/name arrive UTF-8 from encoded_string(); only value is raw
+		// installer-bytes from binary_string() and needs conversion
+		const std::string & key = entry.key;
+		if(key.size() < 16 || !boost::istarts_with(key, "SOFTWARE\\GOG.com\\")) {
+			continue;
+		}
+		
+		std::string name = entry.name;
+		std::string value = entry.value;
+		util::to_utf8(value, info.codepage);
+		for(size_t i = 0; i < name.size(); i++) {
+			if(name[i] >= 'A' && name[i] <= 'Z') {
+				name[i] += 32;
+			}
+		}
+		
+		std::map<std::string, size_t>::iterator it = by_key.find(key);
+		size_t idx;
+		if(it == by_key.end()) {
+			idx = result.size();
+			gog_identity ident;
+			ident.registry_key = key;
+			result.push_back(ident);
+			by_key[key] = idx;
+		} else {
+			idx = it->second;
+		}
+		
+		if(!name.empty()) {
+			result[idx].fields[name] = value;
+		}
+		
+	}
+	
+	// the numeric game id lives in the KEY for "Games\<id>" shapes: expose
+	// it as a synthetic field when no gameID value entry carried it
+	BOOST_FOREACH(gog_identity & ident, result) {
+		size_t pos = ident.registry_key.find("Games\\");
+		if(pos == std::string::npos) {
+			continue;
+		}
+		std::string tail = ident.registry_key.substr(pos + 6);
+		if(tail.empty() || tail.find('\\') != std::string::npos) {
+			continue;
+		}
+		bool numeric = true;
+		for(size_t i = 0; i < tail.size(); i++) {
+			if(tail[i] < '0' || tail[i] > '9') {
+				numeric = false;
+				break;
+			}
+		}
+		if(numeric && ident.fields.find("gameid") == ident.fields.end()) {
+			ident.fields["gameid"] = tail;
+		}
+	}
+	
+	return result;
 }
 
 namespace {

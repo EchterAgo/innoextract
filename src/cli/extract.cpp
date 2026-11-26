@@ -645,7 +645,7 @@ bool print_file_info(const extract_options & o, const setup::info & info) {
 	}
 	#endif
 	
-	bool multiple_sections = (o.list_languages + o.gog_game_id + o.list + o.show_password > 1);
+	bool multiple_sections = (o.list_languages + o.gog_game_id + o.gog_build_ids + o.list + o.show_password > 1);
 	if(!o.quiet && multiple_sections) {
 		std::cout << '\n';
 	}
@@ -668,6 +668,35 @@ bool print_file_info(const extract_options & o, const setup::info & info) {
 			}
 			if(info.languages.empty()) {
 				std::cout << " (none)\n";
+			}
+		}
+		if((o.silent || !o.quiet) && multiple_sections) {
+			std::cout << '\n';
+		}
+	}
+	
+	if(o.gog_build_ids) {
+		std::vector<gog::gog_identity> identities = gog::collect_identities(info);
+		typedef std::pair<const std::string, std::string> gog_field;
+		if(identities.empty()) {
+			if(!o.quiet) {
+				std::cout << "No GOG.com identity keys found!\n";
+			}
+		} else if(!o.silent) {
+			std::cout << "GOG.com identity keys:\n";
+			BOOST_FOREACH(const gog::gog_identity & ident, identities) {
+				std::cout << " - " << color::cyan << ident.registry_key << color::reset << '\n';
+				BOOST_FOREACH(const gog_field & field, ident.fields) {
+					std::cout << "     " << field.first << " = " << color::yellow
+					          << field.second << color::reset << '\n';
+				}
+			}
+		} else {
+			BOOST_FOREACH(const gog::gog_identity & ident, identities) {
+				BOOST_FOREACH(const gog_field & field, ident.fields) {
+					std::cout << ident.registry_key << '	' << field.first << '	'
+					          << field.second << '\n';
+				}
 			}
 		}
 		if((o.silent || !o.quiet) && multiple_sections) {
@@ -973,7 +1002,7 @@ void process_file(const fs::path & installer, const extract_options & o) {
 	if(o.list_languages) {
 		entries |= setup::info::Languages;
 	}
-	if(o.gog_game_id || o.gog) {
+	if(o.gog_game_id || o.gog_build_ids || o.gog) {
 		entries |= setup::info::RegistryEntries;
 	}
 	if(!o.extract_unknown) {

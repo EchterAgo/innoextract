@@ -65,6 +65,7 @@ struct extract_options {
 	bool extract; //!< Extract files
 	bool list_languages; //!< List available languages
 	bool gog_game_id; //!< Show the GOG.com game id
+	bool gog_build_ids; //!< Show all GOG.com identity/build id fields
 	bool show_password; //!< Show password check information
 	bool check_password; //!< Abort if the provided password is incorrect
 	
@@ -103,6 +104,7 @@ struct extract_options {
 		, extract(false)
 		, list_languages(false)
 		, gog_game_id(false)
+		, gog_build_ids(false)
 		, show_password(false)
 		, check_password(false)
 		, preserve_file_times(false)

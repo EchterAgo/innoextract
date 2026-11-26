@@ -26,6 +26,7 @@
 #ifndef INNOEXTRACT_CLI_GOG_HPP
 #define INNOEXTRACT_CLI_GOG_HPP
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -37,8 +38,20 @@ struct extract_options;
 
 namespace gog {
 
+//! one SOFTWARE\GOG.com\... registry key and all its (utf8, lower-cased
+//! name) identity values: gameid, buildid, ver, build, supportlink, ...
+struct gog_identity {
+	std::string registry_key;
+	std::map<std::string, std::string> fields;
+};
+
 //! \return the GOG.com game ID for this installer or an empty string
 std::string get_game_id(const setup::info & info);
+
+//! \return every GOG.com identity key in the installer (all field names,
+//! all installer generations: classic gameID/VER/BUILD, Galaxy buildId/ver,
+//! GOGPACK GOG<NAME> keys with supportlink)
+std::vector<gog_identity> collect_identities(const setup::info & info);
 
 void probe_bin_files(const extract_options & o, const setup::info & info,
                      const boost::filesystem::path & setup_file, bool external);

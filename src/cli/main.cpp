@@ -138,6 +138,7 @@ int main(int argc, char * argv[]) {
 		("info,i", "Print information about the installer")
 		("list-languages", "List languages supported by the installer")
 		("gog-game-id", "Determine the installer's GOG.com game ID")
+		("gog-build-ids", "List all GOG.com identity fields (game/build ids, all installer generations)")
 		("show-password", "Show password check information")
 		("check-password", "Abort if the password is incorrect")
 		("data-version,V", "Only print the data version")
@@ -262,15 +263,18 @@ int main(int argc, char * argv[]) {
 	o.test = (options.count("test") != 0);
 	o.list_languages = (options.count("list-languages") != 0);
 	o.gog_game_id = (options.count("gog-game-id") != 0);
+	o.gog_build_ids = (options.count("gog-build-ids") != 0);
 	o.show_password = (options.count("show-password") != 0);
 	o.check_password = (options.count("check-password") != 0);
 	if(options.count("info") != 0) {
 		o.list_languages = true;
 		o.gog_game_id = true;
+		o.gog_build_ids = true;
 		o.show_password = true;
 	}
 	bool explicit_action = o.list || o.test || o.extract || o.list_languages
-	                       || o.gog_game_id || o.show_password || o.check_password;
+	                       || o.gog_game_id || o.gog_build_ids
+	                       || o.show_password || o.check_password;
 	if(!explicit_action) {
 		o.extract = true;
 	}

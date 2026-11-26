@@ -24,15 +24,25 @@
 #include <cstring>
 #include <limits>
 
-
 #include <boost/cstdint.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/range/size.hpp>
 
 #include <boost/version.hpp>
+
+#include "configure.hpp"
+
+#if INNOEXTRACT_HAVE_STD_FILESYSTEM
+#include <filesystem>
+#include <system_error>
+#else
 #if BOOST_VERSION >= 107200
 #include <boost/filesystem/directory.hpp>
+#endif
+#if BOOST_VERSION >= 109000
+#error "Boost 1.90 removed boost::filesystem::directory_iterator: build with a C++17 compiler and a <filesystem>-capable standard library"
+#endif
 #endif
 
 #include "util/console.hpp"
@@ -165,6 +175,19 @@ std::string slice_reader::slice_filename(const std::string & basename, size_t sl
 
 bool slice_reader::open_file_case_insensitive(const path_type & dirname, const path_type & filename) {
 	
+	#if INNOEXTRACT_HAVE_STD_FILESYSTEM
+	// Boost 1.90 removed boost::filesystem::directory_iterator; use
+	// std::filesystem when the toolchain provides it (same semantics,
+	// case-insensitive match)
+	std::error_code ec;
+	for(std::filesystem::directory_iterator i(std::filesystem::path(dirname.string()), ec), end;
+	    !ec && i != end; i.increment(ec)) {
+		path_type actual_filename = path_type(i->path().filename().string());
+		if(boost::iequals(actual_filename.string(), filename.string()) && open_file(dirname / actual_filename)) {
+			return true;
+		}
+	}
+	#else
 	boost::filesystem::directory_iterator end;
 	for(boost::filesystem::directory_iterator i(dirname); i != end; ++i) {
 		path_type actual_filename = i->path().filename();
@@ -172,6 +195,7 @@ bool slice_reader::open_file_case_insensitive(const path_type & dirname, const p
 			return true;
 		}
 	}
+	#endif
 	
 	return false;
 }

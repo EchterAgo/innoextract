@@ -177,7 +177,6 @@ find_package(Boost REQUIRED COMPONENTS
 	iostreams
 	filesystem
 	date_time
-	system
 	program_options
 )
 list(APPEND LIBRARIES ${Boost_LIBRARIES})
@@ -254,6 +253,10 @@ elseif(NOT CXX_STD_VERSION LESS 2011)
 		check_cxx11("std::codecvt_utf8_utf16" INNOEXTRACT_HAVE_STD_CODECVT_UTF8_UTF16 1600)
 	endif()
 	check_cxx11("std::unique_ptr" INNOEXTRACT_HAVE_STD_UNIQUE_PTR 1600)
+	# Boost 1.90 removed boost::filesystem::directory_iterator; std::filesystem
+	# is only used as a drop-in when the toolchain actually has it (see
+	# stream/slice.cpp) so builds on older standards/compilers are unaffected
+	check_cxx17("std::filesystem" INNOEXTRACT_HAVE_STD_FILESYSTEM)
 endif()
 
 # Don't expose internal symbols to the outside world by default

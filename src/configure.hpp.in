@@ -32,6 +32,9 @@
 #cmakedefine01 INNOEXTRACT_HAVE_STD_CODECVT_UTF8_UTF16
 #cmakedefine01 INNOEXTRACT_HAVE_STD_UNIQUE_PTR
 
+// C++17 functionality
+#cmakedefine01 INNOEXTRACT_HAVE_STD_FILESYSTEM
+
 // Optional dependencies
 #cmakedefine01 INNOEXTRACT_HAVE_DECRYPTION
 #cmakedefine01 INNOEXTRACT_HAVE_LZMA
